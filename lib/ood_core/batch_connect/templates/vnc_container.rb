@@ -30,6 +30,13 @@ module OodCore
         # @option context [#to_s] :websockify_cmd
         #   ("${WEBSOCKIFY_CMD:-/opt/websockify/run}") the path to the
         #   websockify script (assumes you don't modify `:after_script`)
+        # @option context [#to_s] :vncserver_cmd
+        #   ("${VNCSERVER_CMD:-vncserver}") the vncserver command inside the
+        #   container, e.g. a full path like /opt/TurboVNC/bin/vncserver so
+        #   a user's PATH can't swap in a different one
+        # @option context [#to_s] :vncpasswd_cmd
+        #   ("${VNCPASSWD_CMD:-vncpasswd}") the vncpasswd command inside the
+        #   container, e.g. /opt/TurboVNC/bin/vncpasswd
         # @option context [#to_s] :vnc_log ("vnc.log") path to vnc server log
         #   file (assumes you don't modify `:before_script` or `:after_script`)
         # @option context [#to_s] :vnc_passwd ("vnc.passwd") path to the file
@@ -104,9 +111,11 @@ module OodCore
               #{container_command} instance start #{container_start_args} #{container_path} #{@instance_name}
 
               # This template needs TurboVNC in the container; say so plainly when it isn't there
-              if ! #{container_command} exec instance://#{@instance_name} sh -c 'command -v vncserver' >/dev/null 2>&1; then
-                echo "ERROR: vncserver isn't in PATH in the container (#{container_path})."
-                echo "VNC apps need TurboVNC (https://www.turbovnc.org) installed in the container."
+              # (checks vncserver_cmd, so a command pinned outside PATH still counts)
+              if ! #{container_command} exec instance://#{@instance_name} sh -c "command -v #{vncserver_cmd}" >/dev/null 2>&1; then
+                echo "ERROR: VNC server command not found in the container (#{container_path}): #{vncserver_cmd}"
+                echo "VNC apps need TurboVNC (https://www.turbovnc.org) installed in the container. Either"
+                echo "put its bin directory in the container PATH or set vncserver_cmd to its full path."
                 clean_up 1
               fi
 
@@ -119,8 +128,9 @@ module OodCore
               vnc_start_failed () {
                 echo "ERROR: Could not start the VNC server."
                 if vnc_is_tigervnc; then
-                  echo "The vncserver in the container (#{container_path}) is TigerVNC, but VNC apps"
-                  echo "need TurboVNC (https://www.turbovnc.org) installed in the container."
+                  echo "The VNC server in the container (#{container_path}) is TigerVNC, but VNC apps"
+                  echo "need TurboVNC (https://www.turbovnc.org) installed in the container. Set"
+                  echo "vncserver_cmd to the TurboVNC binary path inside the container if needed."
                 fi
                 clean_up 1
               }
@@ -132,7 +142,7 @@ module OodCore
                 spassword=${spassword:-$(create_passwd "#{password_size}")}
                 (
                   umask 077
-                  echo -ne "${password}\\n${spassword}" | #{container_command} exec instance://#{@instance_name} vncpasswd -f > "#{vnc_passwd}"
+                  echo -ne "${password}\\n${spassword}" | #{container_command} exec instance://#{@instance_name} #{vncpasswd_cmd} -f > "#{vnc_passwd}"
                 )
               }
               change_passwd
@@ -145,12 +155,12 @@ module OodCore
                 #{vnc_clean}
 
                 # for turbovnc 3.0 compatability.
-                if timeout 2 #{container_command} exec instance://#{@instance_name} vncserver --help 2>&1 | grep 'nohttpd' >/dev/null 2>&1; then
+                if timeout 2 #{container_command} exec instance://#{@instance_name} #{vncserver_cmd} --help 2>&1 | grep 'nohttpd' >/dev/null 2>&1; then
                   HTTPD_OPT='-nohttpd'
                 fi
 
                 # Attempt to start VNC server
-                VNC_OUT=$(#{container_command} exec instance://#{@instance_name} vncserver -log "#{vnc_log}" -rfbauth "#{vnc_passwd}" $HTTPD_OPT -noxstartup #{vnc_args} 2>&1)
+                VNC_OUT=$(#{container_command} exec instance://#{@instance_name} #{vncserver_cmd} -log "#{vnc_log}" -rfbauth "#{vnc_passwd}" $HTTPD_OPT -noxstartup #{vnc_args} 2>&1)
                 VNC_PID=$(pgrep -s 0 Xvnc) # the script above will daemonize the Xvnc process
                 echo "${VNC_PID}"
                 echo "${VNC_OUT}"
@@ -239,6 +249,16 @@ module OodCore
             context.fetch(:vnc_passwd, "vnc.passwd").to_s
           end
 
+          # The vncserver command
+          def vncserver_cmd
+            context.fetch(:vncserver_cmd, "${VNCSERVER_CMD:-vncserver}").to_s
+          end
+
+          # The vncpasswd command
+          def vncpasswd_cmd
+            context.fetch(:vncpasswd_cmd, "${VNCPASSWD_CMD:-vncpasswd}").to_s
+          end
+
           def container_module 
             context.fetch(:container_module, "singularity").to_s
           end
@@ -281,7 +301,7 @@ module OodCore
           # or after a failed start.
           def vnc_clean
             context.fetch(:vnc_clean) do
-              %([[ -n ${display} ]] && #{container_command} exec instance://#{@instance_name} vncserver -kill :${display})
+              %([[ -n ${display} ]] && #{container_command} exec instance://#{@instance_name} #{vncserver_cmd} -kill :${display})
             end.to_s
           end
       end
