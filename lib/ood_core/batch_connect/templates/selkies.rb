@@ -88,10 +88,11 @@ module OodCore
               selkies_launch () {
                 local launcher_pid="${BASHPID}"
                 local args=(#{launcher_args})
-                # The app's script is the desktop, and the session ends when it returns;
-                # a desktop the app names starts in the home, as a display manager starts one
+                # The app's script is the desktop, started in the job's directory as the VNC
+                # templates start it, and the session ends when it returns; a desktop the app
+                # names starts in the home, as a display manager starts one
                 if [[ $# -gt 0 ]]; then
-                  args+=(--session="bash -c $(printf '%q' "$1; kill -TERM ${launcher_pid}")")
+                  args+=(--session="bash -c $(printf '%q' "cd $(printf '%q' "${PWD}") && $1; kill -TERM ${launcher_pid}")")
                 else
                   cd ~ || exit 1
                 fi

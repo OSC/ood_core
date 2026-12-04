@@ -65,7 +65,7 @@ class SelkiesTest < Minitest::Test
     script = rendered
 
     assert_includes(script, <<~'BASH'.chomp)
-      args+=(--session="bash -c $(printf '%q' "$1; kill -TERM ${launcher_pid}")")
+      args+=(--session="bash -c $(printf '%q' "cd $(printf '%q' "${PWD}") && $1; kill -TERM ${launcher_pid}")")
     BASH
     assert_includes(script, %(selkies_launch \\"./script.sh\\" &\n))
   end
