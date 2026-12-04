@@ -34,7 +34,7 @@ module OodCore
         #   connection parameters added to the connection file (`:host`,
         #   `:port` and `:password`, the session token, will always exist)
         # @option context [#to_s] :selkies_cmd ("selkies session") the command
-        #   that starts Selkies' session launcher (Selkies 2.1.0 or later): a
+        #   that starts Selkies' session launcher (Selkies 2.3.0 or later): a
         #   native install or module (`selkies session`), an AppImage
         #   (`/path/selkies.AppImage session`), or a container (`apptainer exec
         #   --nv /path/selkies.sif selkies session`)
