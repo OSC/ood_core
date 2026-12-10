@@ -131,7 +131,7 @@ class BatchConnectVNCCleanupTest < Minitest::Test
       end
 
     # The container template calls `module load`; sites provide it via Lmod
-    script = "module () { :; }\nset -x\n#{script}"
+    script = "module () { :; }\n#{script}"
     env = {
       'PATH' => "#{@bin}/container-path:#{@bin}:#{ENV['PATH']}",
       'FAKE_STATE' => @state,
