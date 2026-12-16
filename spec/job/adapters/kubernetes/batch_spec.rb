@@ -979,6 +979,7 @@ EOS
     def info_batch_full(id)
       batch = described_class.new({})
       allow(batch).to receive(:username).and_return('testuser')
+      allow(batch).to receive(:helper).and_return(helper)
       allow(DateTime).to receive(:now).and_return(past)
 
       allow(Open3).to receive(:capture3).with(
