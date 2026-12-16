@@ -80,7 +80,7 @@ class BatchConnectVNCRequiresTurboVNCTest < Minitest::Test
 
     refute(result[:success])
     assert_equal(1, result[:attempts])
-    assert_includes(result[:out], 'The vncserver in the container (vnc_container.sif) is TigerVNC')
+    assert_includes(result[:out], 'The VNC server in the container (vnc_container.sif) is TigerVNC')
   end
 
   def test_vnc_container_reports_missing_vncserver
@@ -89,7 +89,7 @@ class BatchConnectVNCRequiresTurboVNCTest < Minitest::Test
     result = start_vnc(OodCore::BatchConnect::Templates::VNC_Container, vncserver_output: nil)
 
     refute(result[:success])
-    assert_includes(result[:out], "ERROR: vncserver isn't in PATH in the container")
+    assert_includes(result[:out], 'ERROR: VNC server command not found in the container')
   end
 
   private
