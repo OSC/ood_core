@@ -170,22 +170,22 @@ module OodCore
         @email_on_terminated = email_on_terminated
 
         @args               = args              && args.map(&:to_s)
-        @job_environment    = job_environment   && job_environment.each_with_object({}) { |(k, v), h| h[k.to_s] = v.to_s }
-        @workdir            = workdir           && Pathname.new(workdir.to_s)
-        @email              = email             && Array.wrap(email).map(&:to_s)
-        @job_name           = job_name          && job_name.to_s
-        @shell_path         = shell_path        && Pathname.new(shell_path.to_s)
-        @input_path         = input_path        && Pathname.new(input_path.to_s)
-        @output_path        = output_path       && Pathname.new(output_path.to_s)
-        @error_path         = error_path        && Pathname.new(error_path.to_s)
-        @reservation_id     = reservation_id    && reservation_id.to_s
-        @queue_name         = queue_name        && queue_name.to_s
+        @job_environment    = job_environment   && job_environment.each_with_object({}) { |(k, v), h| h[k.to_s.strip] = v.to_s }
+        @workdir            = workdir           && Pathname.new(workdir.to_s.strip)
+        @email              = email             && Array.wrap(email).map { |e| e.to_s.strip }
+        @job_name           = job_name          && job_name.to_s.strip
+        @shell_path         = shell_path        && Pathname.new(shell_path.to_s.strip)
+        @input_path         = input_path        && Pathname.new(input_path.to_s.strip)
+        @output_path        = output_path       && Pathname.new(output_path.to_s.strip)
+        @error_path         = error_path        && Pathname.new(error_path.to_s.strip)
+        @reservation_id     = reservation_id    && reservation_id.to_s.strip
+        @queue_name         = queue_name        && queue_name.to_s.strip
         @priority           = priority          && priority.to_i
         @start_time         = start_time        && Time.at(start_time.to_i)
         @wall_time          = wall_time         && wall_time.to_i
-        @accounting_id      = accounting_id     && accounting_id.to_s
-        @job_array_request  = job_array_request && job_array_request.to_s
-        @qos                = qos               && qos.to_s
+        @accounting_id      = accounting_id     && accounting_id.to_s.strip
+        @job_array_request  = job_array_request && job_array_request.to_s.strip
+        @qos                = qos               && qos.to_s.strip
         @gpus_per_node      = gpus_per_node     && gpus_per_node.to_i
         @native             = native.is_a?(Hash) ? native.symbolize_keys : native
         @copy_environment   = (copy_environment.nil?) ? nil : !! copy_environment
