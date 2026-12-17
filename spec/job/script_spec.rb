@@ -80,12 +80,24 @@ describe OodCore::Job::Script do
     subject { build_script(job_environment: {double(to_s: "key") => double(to_s: "value")}).job_environment }
 
     it { is_expected.to eq({"key" => "value"}) }
+
+    context "when key and value have surrounding whitespace" do
+      subject { build_script(job_environment: {" key " => " value "}).job_environment }
+
+      it { is_expected.to eq({"key" => " value "}) }
+    end
   end
 
   describe "#workdir" do
     subject { build_script(workdir: double(to_s: "/path/to/workdir")).workdir }
 
     it { is_expected.to eq(Pathname.new("/path/to/workdir")) }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(workdir: " /path/to/workdir\n").workdir }
+
+      it { is_expected.to eq(Pathname.new("/path/to/workdir")) }
+    end
   end
 
   describe "#email" do
@@ -97,6 +109,12 @@ describe OodCore::Job::Script do
 
     context "when array of emails" do
       subject { build_script(email: [double(to_s: "email1"), double(to_s: "email2")]).email }
+
+      it { is_expected.to eq(["email1", "email2"]) }
+    end
+
+    context "when emails have surrounding whitespace" do
+      subject { build_script(email: [" email1 ", "email2\n"]).email }
 
       it { is_expected.to eq(["email1", "email2"]) }
     end
@@ -118,42 +136,84 @@ describe OodCore::Job::Script do
     subject { build_script(job_name: double(to_s: "my_job")).job_name }
 
     it { is_expected.to eq("my_job") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(job_name: " my_job\n").job_name }
+
+      it { is_expected.to eq("my_job") }
+    end
   end
 
   describe "#shell_path" do
     subject { build_script(shell_path: double(to_s: "/path/to/shell")).shell_path }
 
     it { is_expected.to eq(Pathname.new("/path/to/shell")) }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(shell_path: " /path/to/shell\n").shell_path }
+
+      it { is_expected.to eq(Pathname.new("/path/to/shell")) }
+    end
   end
 
   describe "#input_path" do
     subject { build_script(input_path: double(to_s: "/path/to/input")).input_path }
 
     it { is_expected.to eq(Pathname.new("/path/to/input")) }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(input_path: " /path/to/input\n").input_path }
+
+      it { is_expected.to eq(Pathname.new("/path/to/input")) }
+    end
   end
 
   describe "#output_path" do
     subject { build_script(output_path: double(to_s: "/path/to/output")).output_path }
 
     it { is_expected.to eq(Pathname.new("/path/to/output")) }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(output_path: " /path/to/output\n").output_path }
+
+      it { is_expected.to eq(Pathname.new("/path/to/output")) }
+    end
   end
 
   describe "#error_path" do
     subject { build_script(error_path: double(to_s: "/path/to/error")).error_path }
 
     it { is_expected.to eq(Pathname.new("/path/to/error")) }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(error_path: " /path/to/error\n").error_path }
+
+      it { is_expected.to eq(Pathname.new("/path/to/error")) }
+    end
   end
 
   describe "#reservation_id" do
     subject { build_script(reservation_id: double(to_s: "my_rsv")).reservation_id }
 
     it { is_expected.to eq("my_rsv") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(reservation_id: " my_rsv\n").reservation_id }
+
+      it { is_expected.to eq("my_rsv") }
+    end
   end
 
   describe "#queue_name" do
     subject { build_script(queue_name: double(to_s: "my_queue")).queue_name }
 
     it { is_expected.to eq("my_queue") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(queue_name: " my_queue\n").queue_name }
+
+      it { is_expected.to eq("my_queue") }
+    end
   end
 
   describe "#priority" do
@@ -178,12 +238,36 @@ describe OodCore::Job::Script do
     subject { build_script(accounting_id: double(to_s: "my_account")).accounting_id }
 
     it { is_expected.to eq("my_account") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(accounting_id: " my_account\n").accounting_id }
+
+      it { is_expected.to eq("my_account") }
+    end
+  end
+
+  describe "#job_array_request" do
+    subject { build_script(job_array_request: double(to_s: "1-10")).job_array_request }
+
+    it { is_expected.to eq("1-10") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(job_array_request: " 1-10\n").job_array_request }
+
+      it { is_expected.to eq("1-10") }
+    end
   end
 
   describe "#qos" do
     subject { build_script(qos: double(to_s: "test")).qos }
 
     it { is_expected.to eq("test") }
+
+    context "when it has surrounding whitespace" do
+      subject { build_script(qos: " test\n").qos }
+
+      it { is_expected.to eq("test") }
+    end
   end
 
   describe "#gpus_per_node" do
