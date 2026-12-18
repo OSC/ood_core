@@ -1,0 +1,65 @@
+<?xml version='1.0'?>
+<job_info  xmlns:xsd="https://github.com/hpc-gridware/clusterscheduler/raw/master/source/dist/util/resources/schemas/qstat/qstat.xsd">
+  <queue_info>
+    <job_list state="running">
+      <JB_job_number>31</JB_job_number>
+      <JAT_prio>0.55500</JAT_prio>
+      <JB_name>running</JB_name>
+      <JB_owner>jesse</JB_owner>
+      <state>r</state>
+      <JAT_start_time>2026-12-16T16:45:00.832475</JAT_start_time>
+      <queue_name>all.q@node1</queue_name>
+      <slots>1</slots>
+      <full_job_name>running</full_job_name>
+      <hard_request name="h_rt" resource_contribution="0.000000">600</hard_request>
+    </job_list>
+    <job_list state="running">
+      <JB_job_number>32</JB_job_number>
+      <JAT_prio>0.55500</JAT_prio>
+      <JB_name>suspended</JB_name>
+      <JB_owner>jesse</JB_owner>
+      <state>s</state>
+      <JAT_start_time>2026-12-16T16:45:00.833943</JAT_start_time>
+      <queue_name>all.q@node2</queue_name>
+      <slots>1</slots>
+      <full_job_name>suspended</full_job_name>
+    </job_list>
+  </queue_info>
+  <job_info>
+    <job_list state="pending">
+      <JB_job_number>34</JB_job_number>
+      <JAT_prio>0.55500</JAT_prio>
+      <JB_name>error</JB_name>
+      <JB_owner>jesse</JB_owner>
+      <state>Eqw</state>
+      <JAT_submission_time>2026-12-16T16:45:00.838978</JAT_submission_time>
+      <queue_name></queue_name>
+      <slots>1</slots>
+      <full_job_name>error</full_job_name>
+    </job_list>
+    <job_list state="pending">
+      <JB_job_number>30</JB_job_number>
+      <JAT_prio>0.00000</JAT_prio>
+      <JB_name>held</JB_name>
+      <JB_owner>jesse</JB_owner>
+      <state>hqw</state>
+      <JAT_submission_time>2026-12-16T16:45:00.818603</JAT_submission_time>
+      <queue_name></queue_name>
+      <slots>1</slots>
+      <full_job_name>held</full_job_name>
+    </job_list>
+    <job_list state="pending">
+      <JB_job_number>33</JB_job_number>
+      <JAT_prio>0.00000</JAT_prio>
+      <JB_name>dependent</JB_name>
+      <JB_owner>jesse</JB_owner>
+      <state>hqw</state>
+      <JAT_submission_time>2026-12-16T16:45:00.833152</JAT_submission_time>
+      <queue_name></queue_name>
+      <slots>1</slots>
+      <full_job_name>dependent</full_job_name>
+      <predecessor_jobs_req>31</predecessor_jobs_req>
+      <predecessor_jobs>31</predecessor_jobs>
+    </job_list>
+  </job_info>
+</job_info>
