@@ -20,16 +20,13 @@ jobs:
       - name: Setup Ruby using Bundler
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "2.7.1"
           bundler-cache: true
-          bundler: "2.1.4"
 
       - name: install gems
         run: bundle install
 
       - name: Setup Rubygems credentials
         run: |
-          set +x
           mkdir -p ~/.gem
           cat << EOF > ~/.gem/credentials
           ---
