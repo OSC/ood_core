@@ -10,7 +10,7 @@ require 'time'
 # @api private
 class OodCore::Job::Adapters::LinuxSystemd::Launcher
   attr_reader :debug, :site_timeout, :session_name_label, :ssh_hosts,
-    :strict_host_checking, :username, :ssh_keyfile
+    :strict_host_checking, :ssh_args, :username, :ssh_keyfile
   # The root exception class that all LinuxSystemd adapter-specific exceptions inherit
   # from
   class Error < StandardError; end
@@ -19,12 +19,14 @@ class OodCore::Job::Adapters::LinuxSystemd::Launcher
   # @param site_timeout [#to_i] A period after which the job should be killed or nil
   # @param ssh_hosts List of hosts to check when scanning for running jobs
   # @param strict_host_checking Allow SSH to perform strict host checking
+  # @param ssh_args [Array<#to_s>, nil] Arguments for ssh
   # @param submit_host The SSH-able host
   def initialize(
     debug: false,
     site_timeout: nil,
     ssh_hosts:,
     strict_host_checking: false,
+    ssh_args: nil,
     submit_host:,
     ssh_keyfile: "",
     **_
@@ -34,6 +36,7 @@ class OodCore::Job::Adapters::LinuxSystemd::Launcher
     @session_name_label = 'ondemand'
     @ssh_hosts = ssh_hosts
     @strict_host_checking = strict_host_checking
+    @ssh_args = ssh_args
     @submit_host = submit_host
     @username = Etc.getlogin
     @ssh_keyfile = ssh_keyfile
@@ -95,6 +98,8 @@ class OodCore::Job::Adapters::LinuxSystemd::Launcher
   # The full command to ssh into the destination host and execute the command.
   # SSH options include:
   # -t Force pseudo-terminal allocation (required to allow tmux to run)
+  # If ssh_args is set, ssh_args is used in place of all of the options below.
+  # -p port (OOD_SSH_PORT or 22)
   # -o BatchMode=yes (set mode to be non-interactive)
   # if ! strict_host_checking
   # -o UserKnownHostsFile=/dev/null (do not update the user's known hosts file)
@@ -106,18 +111,23 @@ class OodCore::Job::Adapters::LinuxSystemd::Launcher
   # @param cmd [Array<#to_s>] the command to be executed on the destination host
   def ssh_cmd(destination_host, cmd)
 
-    sshcmd = [
-      'ssh', '-t',
-      '-p', OodCore::Job::Adapters::Helper.ssh_port,
-      '-o', 'Batchmode=yes',
-    ]
+    sshcmd = ['ssh', '-t']
 
-    sshcmd.concat([
-      '-o','StrictHostKeyChecking=no',
-      '-o','UserKnownHostsFile=/dev/null',
-    ]) unless strict_host_checking
+    if ssh_args.nil?
+      sshcmd.concat([
+        '-p', OodCore::Job::Adapters::Helper.ssh_port,
+        '-o', 'Batchmode=yes',
+      ])
 
-    sshcmd.concat(['-i',ssh_keyfile.to_s,]) unless ssh_keyfile.to_s.empty?
+      sshcmd.concat([
+        '-o','StrictHostKeyChecking=no',
+        '-o','UserKnownHostsFile=/dev/null',
+      ]) unless strict_host_checking
+
+      sshcmd.concat(['-i',ssh_keyfile.to_s,]) unless ssh_keyfile.to_s.empty?
+    else
+      sshcmd.concat(ssh_args)
+    end
 
     sshcmd.concat(["#{username}@#{destination_host}"]).concat(cmd)
   end

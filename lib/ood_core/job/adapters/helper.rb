@@ -23,18 +23,27 @@ module OodCore
         # @param env [Hash] env variables to be set w/ssh
         # @param bin_overrides [Hash<String, String>] an 'ssh' entry replaces the ssh executable
         #   e.g. {'ssh' => '/usr/local/bin/ssh'}
+        # @param ssh_args [Array<#to_s>, nil] Arguments for ssh.
+        #   When set they replace the default options, so strict_host_checking and OOD_SSH_PORT are ignored.
+        #   The defaults are the arguments below, so start from them to keep the default behaviour.
+        #     ['-p', '22', '-o', 'BatchMode=yes', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes']
+        #   The port is OOD_SSH_PORT when that is set, and StrictHostKeyChecking=no when strict_host_checking is false.
         #
         # @return cmd [String] command wrapped in ssh if submit_host is present
         # @return args [Array] command arguments including ssh_flags and original command
-        def self.ssh_wrap(submit_host, cmd, cmd_args, strict_host_checking = true, env = {}, bin_overrides = {})
+        def self.ssh_wrap(submit_host, cmd, cmd_args, strict_host_checking = true, env = {}, bin_overrides = {}, ssh_args = nil)
           return cmd, cmd_args if submit_host.to_s.empty?
 
           check_host = strict_host_checking ? "yes" : "no"
-          
+
           # Have to OodCore::Job::Adapters::Helper.ssh_port instead of self.ssh_port due to test failure
-          args = ['-p', OodCore::Job::Adapters::Helper.ssh_port, '-o', 'BatchMode=yes', 
-                  '-o', 'UserKnownHostsFile=/dev/null', '-o', "StrictHostKeyChecking=#{check_host}", 
-                  "#{submit_host}"]
+          args = if ssh_args.nil?
+                   ['-p', OodCore::Job::Adapters::Helper.ssh_port, '-o', 'BatchMode=yes',
+                    '-o', 'UserKnownHostsFile=/dev/null', '-o', "StrictHostKeyChecking=#{check_host}"]
+                 else
+                   ssh_args.map(&:to_s)
+                 end
+          args.push("#{submit_host}")
           env.each { |key, value| args.push("export #{key}=#{Shellwords.escape(value.to_s)};") }
 
           ssh = bin_overrides.fetch('ssh', 'ssh')

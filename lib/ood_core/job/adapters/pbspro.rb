@@ -14,6 +14,7 @@ module OodCore
       # @option config [Object] :host (nil) The batch server host
       # @option config [Object] :submit_host ("") The login node where the job is submitted
       # @option config [Object] :strict_host_checking (true) Whether to use strict host checking when ssh to submit_host
+      # @option config [Array<#to_s>] :ssh_args (nil) Arguments for ssh
       # @option config [Object] :exec (nil) Path to PBS Pro executables
       # @option config [Object] :qstat_factor (nil) Deciding factor on how to
       #   call qstat for a user
@@ -23,10 +24,11 @@ module OodCore
         host                 = c.fetch(:host, nil)
         submit_host          = c.fetch(:submit_host, "")
         strict_host_checking = c.fetch(:strict_host_checking, true)
+        ssh_args             = c.fetch(:ssh_args, nil)
         pbs_exec             = c.fetch(:exec, nil)
         qstat_factor         = c.fetch(:qstat_factor, nil)
         bin_overrides         = c.fetch(:bin_overrides, {})
-        pbspro = Adapters::PBSPro::Batch.new(host: host, submit_host: submit_host, strict_host_checking: strict_host_checking, pbs_exec: pbs_exec, bin_overrides: bin_overrides)
+        pbspro = Adapters::PBSPro::Batch.new(host: host, submit_host: submit_host, strict_host_checking: strict_host_checking, ssh_args: ssh_args, pbs_exec: pbs_exec, bin_overrides: bin_overrides)
         Adapters::PBSPro.new(pbspro: pbspro, qstat_factor: qstat_factor)
       end
     end
@@ -66,6 +68,12 @@ module OodCore
           # @return [Bool, true] the login node; true if not present
           attr_reader :strict_host_checking
 
+          # Arguments for ssh
+          # @example The same as the default ssh options
+          #   my_batch.ssh_args #=> ["-p", "22", "-o", "BatchMode=yes", "-o", "UserKnownHostsFile=/dev/null", "-o", "StrictHostKeyChecking=yes"]
+          # @return [Array<#to_s>, nil] nil uses the default ssh options
+          attr_reader :ssh_args
+
           # The path containing the PBS executables
           # @example
           #   my_batch.pbs_exec.to_s #=> "/usr/local/pbspro/10.0.0
@@ -85,11 +93,13 @@ module OodCore
           # @param host [#to_s, nil] the batch server host
           # @param submit_host [#to_s, nil] the login node to ssh to
           # @param strict_host_checking [bool, true] wheter to use strict host checking when ssh to submit_host
+          # @param ssh_args [Array<#to_s>, nil] Arguments for ssh
           # @param exec [#to_s, nil] path to pbs executables
-          def initialize(host: nil, submit_host: "", strict_host_checking: true, pbs_exec: nil, bin_overrides: {})
+          def initialize(host: nil, submit_host: "", strict_host_checking: true, ssh_args: nil, pbs_exec: nil, bin_overrides: {})
             @host                 = host && host.to_s
             @submit_host          = submit_host && submit_host.to_s
             @strict_host_checking = strict_host_checking
+            @ssh_args             = ssh_args
             @pbs_exec             = pbs_exec && Pathname.new(pbs_exec.to_s)
             @bin_overrides        = bin_overrides
           end
@@ -231,7 +241,7 @@ module OodCore
               env = env.to_h.each_with_object({}) { |(k, v), h| h[k.to_s] = v.to_s }
               env["PBS_DEFAULT"] = host.to_s if host
               env["PBS_EXEC"]    = pbs_exec.to_s if pbs_exec
-              cmd, args = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, args, strict_host_checking, {}, bin_overrides)
+              cmd, args = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, args, strict_host_checking, {}, bin_overrides, ssh_args)
               chdir ||= "."
               o, e, s = Open3.capture3(env, cmd, *(args.map(&:to_s)), stdin_data: stdin.to_s, chdir: chdir.to_s)
               s.success? ? o : raise(Error, e)

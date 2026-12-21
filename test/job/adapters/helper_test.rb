@@ -56,4 +56,24 @@ class HelperTest < Minitest::Test
     assert_equal('sbatch', cmd)
     assert_equal(['-J', 'job'], args)
   end
+
+  def test_ssh_wrap_replaces_default_options_with_ssh_args
+    # YAML reads an unquoted port as an Integer
+    cmd, args = helper.ssh_wrap('owens.osc.edu', 'sbatch', ['-J', 'job'], false, {}, {}, ['-p', 2222, '-o', 'BatchMode=no'])
+
+    assert_equal('ssh', cmd)
+    assert_equal(['-p', '2222', '-o', 'BatchMode=no', 'owens.osc.edu', 'sbatch', '-J', 'job'], args)
+  end
+
+  def test_ssh_wrap_with_the_documented_default_ssh_args_matches_no_ssh_args
+    defaults = ['-p', '22', '-o', 'BatchMode=yes', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=yes']
+
+    assert_equal(helper.ssh_wrap('owens.osc.edu', 'sbatch', []), helper.ssh_wrap('owens.osc.edu', 'sbatch', [], true, {}, {}, defaults))
+  end
+
+  def test_ssh_wrap_passes_no_options_when_ssh_args_is_empty
+    _cmd, args = helper.ssh_wrap('owens.osc.edu', 'sbatch', [], true, {}, {}, [])
+
+    assert_equal(['owens.osc.edu', 'sbatch'], args)
+  end
 end
