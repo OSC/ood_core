@@ -11,7 +11,7 @@ require 'time'
 class OodCore::Job::Adapters::LinuxHost::Launcher
   attr_reader :contain, :debug, :site_timeout, :session_name_label, :singularity_bin,
     :site_singularity_bindpath, :default_singularity_image, :ssh_hosts,
-    :strict_host_checking, :tmux_bin, :username
+    :strict_host_checking, :ssh_args, :tmux_bin, :username
   # The root exception class that all LinuxHost adapter-specific exceptions inherit
   # from
   class Error < StandardError; end
@@ -25,6 +25,7 @@ class OodCore::Job::Adapters::LinuxHost::Launcher
   # @param singularity_image [#to_s] Path to the Singularity image
   # @param ssh_hosts List of hosts to check when scanning for running jobs
   # @param strict_host_checking Allow SSH to perform strict host checking
+  # @param ssh_args [Array<#to_s>, nil] Arguments for ssh
   # @param submit_host The SSH-able host
   # @param tmux_bin [#to_s] Path to the tmux executable
   def initialize(
@@ -36,6 +37,7 @@ class OodCore::Job::Adapters::LinuxHost::Launcher
     singularity_image:,
     ssh_hosts:,
     strict_host_checking: false,
+    ssh_args: nil,
     submit_host:,
     tmux_bin:,
     **_
@@ -49,6 +51,7 @@ class OodCore::Job::Adapters::LinuxHost::Launcher
     @default_singularity_image = Pathname.new(singularity_image)
     @ssh_hosts = ssh_hosts
     @strict_host_checking = strict_host_checking
+    @ssh_args = ssh_args
     @submit_host = submit_host
     @tmux_bin = tmux_bin
     @username = Etc.getpwuid.name
@@ -113,6 +116,8 @@ class OodCore::Job::Adapters::LinuxHost::Launcher
   # The full command to ssh into the destination host and execute the command.
   # SSH options include:
   # -t Force pseudo-terminal allocation (required to allow tmux to run)
+  # If ssh_args is set, ssh_args is used in place of all of the options below:
+  # -p port (OOD_SSH_PORT or 22)
   # -o BatchMode=yes (set mode to be non-interactive)
   # if ! strict_host_checking
   # -o UserKnownHostsFile=/dev/null (do not update the user's known hosts file)
@@ -121,24 +126,16 @@ class OodCore::Job::Adapters::LinuxHost::Launcher
   # @param destination_host [#to_s] the destination host you wish to ssh into
   # @param cmd [Array<#to_s>] the command to be executed on the destination host
   def ssh_cmd(destination_host, cmd)
+    sshcmd = ['ssh', '-t']
 
-    if strict_host_checking
-      [
-        'ssh', '-t',
-        '-p', OodCore::Job::Adapters::Helper.ssh_port,
-        '-o', 'BatchMode=yes',
-        "#{username}@#{destination_host}"
-      ].concat(cmd)
+    if ssh_args.nil?
+      sshcmd.concat(['-p', OodCore::Job::Adapters::Helper.ssh_port, '-o', 'BatchMode=yes'])
+      sshcmd.concat(['-o', 'UserKnownHostsFile=/dev/null', '-o', 'StrictHostKeyChecking=no']) unless strict_host_checking
     else
-      [
-        'ssh', '-t',
-        '-p', OodCore::Job::Adapters::Helper.ssh_port,
-        '-o', 'BatchMode=yes',
-        '-o', 'UserKnownHostsFile=/dev/null',
-        '-o', 'StrictHostKeyChecking=no',
-        "#{username}@#{destination_host}"
-      ].concat(cmd)
+      sshcmd.concat(ssh_args)
     end
+
+    sshcmd.concat(["#{username}@#{destination_host}"]).concat(cmd)
   end
 
   def shell

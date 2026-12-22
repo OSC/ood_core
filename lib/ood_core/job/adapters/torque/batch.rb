@@ -23,6 +23,12 @@ class OodCore::Job::Adapters::Torque
     # @return [Bool] 
     attr_reader :strict_host_checking
 
+    # Arguments for ssh
+    # @example The same as the default ssh options
+    #   my_conn.ssh_args #=> ["-p", "22", "-o", "BatchMode=yes", "-o", "UserKnownHostsFile=/dev/null", "-o", "StrictHostKeyChecking=yes"]
+    # @return [Array<#to_s>, nil] nil uses the default ssh options
+    attr_reader :ssh_args
+
     # The path to the Torque client installation libraries
     # @example For Torque 5.0.0
     #   my_conn.lib.to_s #=> "/usr/local/Torque/5.0.0/lib"
@@ -48,12 +54,14 @@ class OodCore::Job::Adapters::Torque
     # @param host [#to_s] the batch server host
     # @param submit_host [#to_s] the login node
     # @param strict_host_checking [bool] use strict host checking when ssh to submit_host
+    # @param ssh_args [Array<#to_s>, nil] Arguments for ssh
     # @param lib [#to_s] path to FFI installation libraries
     # @param bin [#to_s] path to FFI installation binaries
-    def initialize(host:, submit_host: "", strict_host_checking: true, lib: "", bin: "", bin_overrides: {}, **_)
+    def initialize(host:, submit_host: "", strict_host_checking: true, ssh_args: nil, lib: "", bin: "", bin_overrides: {}, **_)
       @host                 = host.to_s
       @submit_host          = submit_host.to_s
       @strict_host_checking = strict_host_checking
+      @ssh_args             = ssh_args
       @lib                  = Pathname.new(lib.to_s)
       @bin                  = Pathname.new(bin.to_s)
       @bin_overrides        = bin_overrides
@@ -466,7 +474,7 @@ class OodCore::Job::Adapters::Torque
           "LD_LIBRARY_PATH" => "#{lib}:#{ENV['LD_LIBRARY_PATH']}"
         }
         cmd = OodCore::Job::Adapters::Helper.bin_path('qsub', bin, bin_overrides)
-        cmd, params = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, params, strict_host_checking, env, bin_overrides)
+        cmd, params = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, params, strict_host_checking, env, bin_overrides, ssh_args)
         o, e, s = Open3.capture3(env, cmd, *params)
         raise Error, e unless s.success?
         o.chomp
@@ -479,7 +487,7 @@ class OodCore::Job::Adapters::Torque
           "PBS_DEFAULT"     => host,
           "LD_LIBRARY_PATH" => %{#{lib}:#{ENV["LD_LIBRARY_PATH"]}}
         })
-        cmd, args = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, args, strict_host_checking, env, bin_overrides)
+        cmd, args = OodCore::Job::Adapters::Helper.ssh_wrap(submit_host, cmd, args, strict_host_checking, env, bin_overrides, ssh_args)
         stdin = stdin.to_s
         chdir ||= "."
         o, e, s = Open3.capture3(env, cmd, *(args.map(&:to_s)), stdin_data: stdin, chdir: chdir.to_s)

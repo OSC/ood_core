@@ -15,6 +15,7 @@ module OodCore
       # @option config [#to_h] :bin_overrides ({}) Optional overrides to SGE client executables
       #   this may be nil, but must be set to use the DRMAA API, and there is a
       #   severe performance penalty calling Sge#info without using DRMAA.
+      # @option config [Array<#to_s>] :ssh_args (nil) Arguments for ssh
       def self.build_sge(config)
         batch = Adapters::Sge::Batch.new(config.to_h.symbolize_keys)
         Adapters::Sge.new(batch: batch)
