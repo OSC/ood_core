@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- The SGE adapter supports Open Cluster Scheduler and Gridware Cluster Scheduler in [1074](https://github.com/OSC/ood_core/issues/1074).
+  Times of single jobs are parsed correctly, held, suspended and failed jobs are reported with their real
+  status and job lists show the queue of running jobs. Other Grid Engine flavors are not affected by this.
+
+- SGE jobs can be submitted with `afterok` again and times in SGE job lists are read as local time
+  instead of UTC in [1074](https://github.com/OSC/ood_core/issues/1074).
+
 - VNC templates now stop only the job's own VNC server, by display, in [1000](https://github.com/OSC/ood_core/pull/1000).
   This fixes the `vnc_container` clean up error in [931](https://github.com/OSC/ood_core/issues/931).
   The default `vnc_clean` no longer clears other stale sessions found by `vncserver -list`, and sites

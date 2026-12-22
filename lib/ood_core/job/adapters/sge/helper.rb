@@ -37,7 +37,9 @@ class OodCore::Job::Adapters::Sge::Helper
     args.concat ['-M', script.email.first, '-m', on_event_email.join] if script.email && ! on_event_email.empty?
 
     afterok  = Array(afterok).map(&:to_s)
-    args.concat ['-hold_jid_ad', afterok.join(',')] unless afterok.empty?
+    # qsub accepts array dependencies (-hold_jid_ad) for array jobs only
+    hold_option = script.job_array_request.nil? ? '-hold_jid' : '-hold_jid_ad'
+    args.concat [hold_option, afterok.join(',')] unless afterok.empty?
 
     # ignoring email_on_started
     args.concat ['-N', script.job_name] unless script.job_name.nil?
