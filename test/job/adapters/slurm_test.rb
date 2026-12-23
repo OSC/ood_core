@@ -51,6 +51,24 @@ class TestSlurm < Minitest::Test
     accounts.each { |account| assert_equal(account.cluster, 'owens') }
   end
 
+  # similar to test above, only it set's the 'cluster' attribute to be used
+  # in the command instead of the adapter's id.
+  def test_account_info_with_id_override
+    adapter = slurm_instance({cluster: 'owens-override'})
+    stub_etc
+    Open3.stubs(:capture3).with(
+      TIME_FORMAT_ENV, 'sacctmgr', '-nP', 'show', 'users', 'withassoc', 'format=account,qos', 'where', 'user=me', 'cluster=owens-override', stdin_data: ''
+    ).returns([File.read('spec/fixtures/output/slurm/sacctmgr_show_accts_owens.txt'), '', exit_success])
+
+    accounts = adapter.accounts
+    assert_equal(accounts.map(&:name), ["pzs1124", "pzs1118", "pzs1117", "pzs1010", "pzs0715", "pzs0714", "pde0006", "pas2051", "pas1871", "pas1754", "pas1604"])
+
+    # NOTE: owens is the expected cluster (not 'owens-override') because upper layers
+    # expect _it_ (the cluster.d filename) and not the underlying 'cluster' attribute of the adapter
+    # (specified in the cluster.d file).
+    accounts.each { |account| assert_equal('owens', account.cluster) }
+  end
+
   def test_cluster_info
     adapter = slurm_instance
     Open3.stubs(:capture3).with(TIME_FORMAT_ENV, 'sinfo', '-aho %F/%C', stdin_data: '')

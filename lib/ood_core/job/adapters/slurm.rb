@@ -231,7 +231,7 @@ module OodCore
             user = Etc.getlogin
             args = [ 
                     '-nP', 'show', 'users', 'withassoc', 'format=account,qos', 
-                    'where', "user=#{user}", "cluster=#{id}"
+                    'where', "user=#{user}", "cluster=#{cluster || id}"
                    ]
 
             [].tap do |associations|
@@ -239,6 +239,9 @@ module OodCore
                 acct, qos = line.split('|')
                 next if acct.nil? || acct.chomp.empty?
 
+                # we use 'id' here for the cluster because upper layers use _it_ (the cluster.d filename) to
+                # identify the cluster, not the 'cluster' attribute (defined in the cluster.d file) this
+                # adapter uses internally.
                 associations << {
                   name: acct,
                   qos: qos.to_s.chomp.split(','),
