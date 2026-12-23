@@ -1549,7 +1549,10 @@ is propagated to the job (e.g. sbatch --export=ALL)</p>
 254
 255
 256
-257</pre>
+257
+258
+259
+260</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 230</span>
@@ -1558,7 +1561,7 @@ is propagated to the job (e.g. sbatch --export=ALL)</p>
   <span class='id identifier rubyid_user'>user</span> <span class='op'>=</span> <span class='const'>Etc</span><span class='period'>.</span><span class='id identifier rubyid_getlogin'>getlogin</span>
   <span class='id identifier rubyid_args'>args</span> <span class='op'>=</span> <span class='lbracket'>[</span> 
           <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>-nP</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>show</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>users</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>withassoc</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>format=account,qos</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> 
-          <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>where</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>user=</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_user'>user</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cluster=</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_id'>id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span>
+          <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>where</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>user=</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_user'>user</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>cluster=</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_cluster'>cluster</span> <span class='op'>||</span> <span class='id identifier rubyid_id'>id</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span>
          <span class='rbracket'>]</span>
 
   <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_tap'>tap</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_associations'>associations</span><span class='op'>|</span>
@@ -1566,7 +1569,10 @@ is propagated to the job (e.g. sbatch --export=ALL)</p>
       <span class='id identifier rubyid_acct'>acct</span><span class='comma'>,</span> <span class='id identifier rubyid_qos'>qos</span> <span class='op'>=</span> <span class='id identifier rubyid_line'>line</span><span class='period'>.</span><span class='id identifier rubyid_split'>split</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>|</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
       <span class='kw'>next</span> <span class='kw'>if</span> <span class='id identifier rubyid_acct'>acct</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>||</span> <span class='id identifier rubyid_acct'>acct</span><span class='period'>.</span><span class='id identifier rubyid_chomp'>chomp</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
-      <span class='id identifier rubyid_associations'>associations</span> <span class='op'>&lt;&lt;</span> <span class='lbrace'>{</span>
+      <span class='comment'># we use &#39;id&#39; here for the cluster because upper layers use _it_ (the cluster.d filename) to
+</span>      <span class='comment'># identify the cluster, not the &#39;cluster&#39; attribute (defined in the cluster.d file) this
+</span>      <span class='comment'># adapter uses internally.
+</span>      <span class='id identifier rubyid_associations'>associations</span> <span class='op'>&lt;&lt;</span> <span class='lbrace'>{</span>
         <span class='label'>name:</span> <span class='id identifier rubyid_acct'>acct</span><span class='comma'>,</span>
         <span class='label'>qos:</span> <span class='id identifier rubyid_qos'>qos</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_chomp'>chomp</span><span class='period'>.</span><span class='id identifier rubyid_split'>split</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>,</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span><span class='comma'>,</span>
         <span class='label'>cluster:</span> <span class='id identifier rubyid_id'>id</span>
@@ -1615,16 +1621,16 @@ is propagated to the job (e.g. sbatch --export=ALL)</p>
       <pre class="lines">
 
 
-434
-435
-436
 437
 438
 439
-440</pre>
+440
+441
+442
+443</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 434</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 437</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_all_sinfo_node_fields'>all_sinfo_node_fields</span>
   <span class='lbrace'>{</span>
@@ -1667,9 +1673,6 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-327
-328
-329
 330
 331
 332
@@ -1720,10 +1723,13 @@ Note that the order of these fields is important</p>
 377
 378
 379
-380</pre>
+380
+381
+382
+383</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 327</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 330</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_all_squeue_fields'>all_squeue_fields</span>
   <span class='lbrace'>{</span>
@@ -1856,12 +1862,12 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-309
-310
-311</pre>
+312
+313
+314</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 309</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 312</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_delete_job'>delete_job</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>scancel</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -2239,12 +2245,12 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-289
-290
-291</pre>
+292
+293
+294</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 289</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 292</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_hold_job'>hold_job</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>scontrol</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>hold</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -2282,9 +2288,6 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-442
-443
-444
 445
 446
 447
@@ -2296,10 +2299,13 @@ Note that the order of these fields is important</p>
 453
 454
 455
-456</pre>
+456
+457
+458
+459</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 442</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 445</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_nodes'>nodes</span>
   <span class='id identifier rubyid_args'>args</span> <span class='op'>=</span> <span class='id identifier rubyid_all_sinfo_node_fields'>all_sinfo_node_fields</span><span class='period'>.</span><span class='id identifier rubyid_values'>values</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#UNIT_SEPARATOR-constant" title="OodCore::Job::Adapters::Slurm::Batch::UNIT_SEPARATOR (constant)">UNIT_SEPARATOR</a></span></span><span class='rparen'>)</span>
@@ -2349,18 +2355,18 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-424
-425
-426
 427
 428
 429
 430
 431
-432</pre>
+432
+433
+434
+435</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 424</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 427</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_queues'>queues</span>
   <span class='id identifier rubyid_info_raw'>info_raw</span> <span class='op'>=</span> <span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>scontrol</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>show</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>part</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>-o</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
@@ -2448,12 +2454,12 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-299
-300
-301</pre>
+302
+303
+304</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 299</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 302</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_job'>release_job</span><span class='lparen'>(</span><span class='id identifier rubyid_id'>id</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>scontrol</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_id'>id</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -2491,9 +2497,6 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-458
-459
-460
 461
 462
 463
@@ -2514,10 +2517,13 @@ Note that the order of these fields is important</p>
 478
 479
 480
-481</pre>
+481
+482
+483
+484</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 458</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 461</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_sacct_info'>sacct_info</span><span class='lparen'>(</span><span class='id identifier rubyid_job_ids'>job_ids</span><span class='comma'>,</span> <span class='id identifier rubyid_states'>states</span><span class='comma'>,</span> <span class='id identifier rubyid_from'>from</span><span class='comma'>,</span> <span class='id identifier rubyid_to'>to</span><span class='comma'>,</span> <span class='id identifier rubyid_show_steps'>show_steps</span><span class='rparen'>)</span>
   <span class='comment'># https://slurm.schedmd.com/sacct.html
@@ -2576,9 +2582,6 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-383
-384
-385
 386
 387
 388
@@ -2615,10 +2618,13 @@ Note that the order of these fields is important</p>
 419
 420
 421
-422</pre>
+422
+423
+424
+425</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 383</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 386</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_sacct_info_fields'>sacct_info_fields</span>
   <span class='lbrace'>{</span>
@@ -2742,16 +2748,16 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-275
-276
-277
 278
 279
 280
-281</pre>
+281
+282
+283
+284</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 275</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 278</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_squeue_args'>squeue_args</span><span class='lparen'>(</span><span class='label'>id:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>owner:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>options:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_args'>args</span>  <span class='op'>=</span> <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--all</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--states=all</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--noconvert</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -2793,16 +2799,16 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-259
-260
-261
 262
 263
 264
-265</pre>
+265
+266
+267
+268</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 259</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 262</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_squeue_fields'>squeue_fields</span><span class='lparen'>(</span><span class='id identifier rubyid_attrs'>attrs</span><span class='rparen'>)</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_attrs'>attrs</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
@@ -2844,15 +2850,15 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-267
-268
-269
 270
 271
-272</pre>
+272
+273
+274
+275</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 267</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 270</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_squeue_required_fields'>squeue_required_fields</span>
   <span class='comment'>#TODO: does this need to include ::array_job_task_id?
@@ -2975,14 +2981,14 @@ Note that the order of these fields is important</p>
       <pre class="lines">
 
 
-319
-320
-321
 322
-323</pre>
+323
+324
+325
+326</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 319</span>
+      <pre class="code"><span class="info file"># File 'lib/ood_core/job/adapters/slurm.rb', line 322</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_submit_string'>submit_string</span><span class='lparen'>(</span><span class='id identifier rubyid_str'>str</span><span class='comma'>,</span> <span class='label'>args:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_args'>args</span> <span class='op'>=</span> <span class='id identifier rubyid_args'>args</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>--parsable</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -2999,7 +3005,7 @@ Note that the order of these fields is important</p>
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 23 14:29:13 2026 by
+  Generated on Wed Dec 23 15:14:59 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.47 (ruby-3.0.7).
 </div>
