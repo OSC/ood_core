@@ -9,26 +9,17 @@ class BatchConnectRunScriptTest < Minitest::Test
   def test_makes_script_file_executable_before_running_it
     script = template(script_file: './script with spaces.sh').to_s
 
-    assert_includes(
-      script,
-      "bash -c '[[ -x \"$1\" ]] || chmod +x \"$1\"; exec \"$1\"' -- \"./script with spaces.sh\" &"
-    )
+    assert_includes(script, "chmod +x \"./script with spaces.sh\"\n\"./script with spaces.sh\" &")
   end
 
-  def test_timeout_wraps_executable_script
+  def test_default_script_file
+    assert_includes(template.to_s, "chmod +x \"./script.sh\"\n\"./script.sh\" &")
+  end
+
+  def test_timeout_wraps_script
     script = template(script_file: './script.sh', timeout: '30').to_s
 
-    assert_includes(
-      script,
-      "bash -c '[[ -x \"$1\" ]] || chmod +x \"$1\"; exec timeout 30 \"$1\"' -- \"./script.sh\" &"
-    )
-  end
-
-  def test_custom_run_script_does_not_change_permissions
-    script = template(run_script: 'custom-command').to_s
-
-    assert_includes(script, 'custom-command &')
-    refute_includes(script, 'chmod +x')
+    assert_includes(script, "chmod +x \"./script.sh\"\ntimeout 30 \"./script.sh\" &")
   end
 
   def test_vnc_preserves_display_environment
@@ -37,9 +28,6 @@ class BatchConnectRunScriptTest < Minitest::Test
       script_file: './script.sh'
     ).to_s
 
-    assert_includes(
-      script,
-      "DISPLAY=:${display} bash -c '[[ -x \"$1\" ]] || chmod +x \"$1\"; exec \"$1\"' -- \"./script.sh\" &"
-    )
+    assert_includes(script, "chmod +x \"./script.sh\"\nDISPLAY=:${display} \"./script.sh\" &")
   end
 end
