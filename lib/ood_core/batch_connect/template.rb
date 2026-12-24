@@ -258,11 +258,15 @@ module OodCore
         # a period of time
         def run_script
           context.fetch(:run_script) do
-            script_file = context.fetch(:script_file,  "./script.sh").to_s
-            timeout     = context.fetch(:timeout, "").to_s
+            timeout = context.fetch(:timeout, "").to_s
 
             timeout.empty? ? "\"#{script_file}\"" : "timeout #{timeout} \"#{script_file}\""
           end.to_s
+        end
+
+        # Path to the developer defined main script
+        def script_file
+          context.fetch(:script_file, "./script.sh").to_s
         end
 
         # Source in a developer defined script after running the main script
@@ -320,6 +324,7 @@ module OodCore
             #{before_script}
 
             echo "Script starting..."
+            chmod +x "#{script_file}"
             #{run_script} &
             SCRIPT_PID=$!
 
