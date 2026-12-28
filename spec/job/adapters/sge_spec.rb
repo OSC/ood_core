@@ -192,13 +192,19 @@ describe "#submit" do
     context "and :afterok is defined as a single job id" do
       before { adapter.submit(build_script, afterok: "job_id") }
 
-      it { expect(batch).to have_received(:submit).with(content, ["-cwd", "-hold_jid_ad", "job_id"]) }
+      it { expect(batch).to have_received(:submit).with(content, ["-cwd", "-hold_jid", "job_id"]) }
     end
 
     context "and :afterok is defined as multiple job ids" do
       before { adapter.submit(build_script, afterok: ["job1", "job2"]) }
 
-      it { expect(batch).to have_received(:submit).with(content, ["-cwd", "-hold_jid_ad", "job1,job2"]) }
+      it { expect(batch).to have_received(:submit).with(content, ["-cwd", "-hold_jid", "job1,job2"]) }
+    end
+
+    context "and :afterok is defined for a job array" do
+      before { adapter.submit(build_script(job_array_request: "1-3"), afterok: "job_id") }
+
+      it { expect(batch).to have_received(:submit).with(content, ["-cwd", "-hold_jid_ad", "job_id", "-t", "1-3"]) }
     end
 
     context "and when features that SGE does not support are used" do

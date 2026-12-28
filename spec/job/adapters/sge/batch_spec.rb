@@ -17,9 +17,9 @@ describe OodCore::Job::Adapters::Sge::Batch do
       :status => :running,
       :procs => 1,
       :queue_name => 'general.q',
-      :dispatch_time => DateTime.parse('2018-10-10T14:37:16').to_time.to_i,
+      :dispatch_time => Time.parse('2018-10-10T14:37:16').to_i,
       :wallclock_limit => 360,
-      :wallclock_time => Time.now.to_i - DateTime.parse('2018-10-10T14:37:16').to_time.to_i,
+      :wallclock_time => Time.now.to_i - Time.parse('2018-10-10T14:37:16').to_i,
       :native => {
         :ST_name=>"", 
         :JB_job_number=>"88", 
@@ -35,7 +35,7 @@ describe OodCore::Job::Adapters::Sge::Batch do
       :status => :queued,
       :procs => 1,
       :queue_name => 'general.q',
-      :submission_time => DateTime.parse('2018-10-09T18:47:05').to_time.to_i,
+      :submission_time => Time.parse('2018-10-09T18:47:05').to_i,
       :wallclock_limit => 360,
       :wallclock_time => 0,
       :native => {
@@ -52,7 +52,7 @@ describe OodCore::Job::Adapters::Sge::Batch do
       :status => :queued,
       :procs => 1,
       :queue_name => 'general.q',
-      :submission_time => DateTime.parse('2018-10-09T18:47:05').to_time.to_i,
+      :submission_time => Time.parse('2018-10-09T18:47:05').to_i,
       :wallclock_limit => 360,
       :wallclock_time => 0,
       :native => {
@@ -75,7 +75,7 @@ describe OodCore::Job::Adapters::Sge::Batch do
       :status => :queued_held,
       :procs => 1,
       :queue_name => 'general.q',
-      :submission_time => DateTime.parse('2018-10-09T18:35:12').to_time.to_i,
+      :submission_time => Time.parse('2018-10-09T18:35:12').to_i,
       :wallclock_limit => 360,
       :wallclock_time => 0,
       :native => {
@@ -245,6 +245,13 @@ describe OodCore::Job::Adapters::Sge::Batch do
       it "returns the correct job info" do
         expect(batch.get_all).to eq(jobs_from_qstat)
       end
+
+      it "reads times as local time" do
+        ClimateControl.modify(TZ: 'Asia/Tokyo') do
+          running = batch.get_all.find { |job| job.id == '88' }
+          expect(running.dispatch_time).to eq(Time.new(2018, 10, 10, 14, 37, 16, '+09:00'))
+        end
+      end
     end
 
     context "when owner is set to vagrant" do
@@ -337,6 +344,82 @@ describe OodCore::Job::Adapters::Sge::Batch do
       it "expects to receive the correct ST_name" do 
         expect(batch.get_info_enqueued_job('748172').native[:ST_name] ).to eq("/export/uge/bin/lx-amd64/qsub -wd /home/johrstrom/ondemand/data/sys/dashboard/batch_connect/sys/jupyter/output/a4a46499-77d9-4334-bef2-71dd0a0857f6 -N jupyter_interactive -o /home/johrstrom/ondemand/data/sys/dashboard/batch_connect/sys/jupyter/output/a4a46499-77d9-4334-bef2-71dd0a0857f6/output.log -q ondemand -l h_rt=04:00:00 -P communitycluster -V -pe sm 11 hpcc ")
       end
+    end
+  end
+
+  # Output of Open Cluster Scheduler 9.1.8, which prints ISO 8601 local time
+  context "when the scheduler is Open Cluster Scheduler" do
+    def stub_output(file_name)
+      allow(batch).to receive(:call) { load_resource_file("spec/job/adapters/sge/output_examples/#{file_name}") }
+    end
+
+    it "parses the times of a running job" do
+      stub_output('ocs_qstat_jr.xml')
+      info = batch.get_info_enqueued_job('31')
+
+      expect(info.status).to eq(:running)
+      expect(info.submission_time).to eq(Time.parse('2026-12-16T16:45:00'))
+      expect(info.dispatch_time).to eq(Time.parse('2026-12-16T16:45:00'))
+      expect(info.wallclock_time).to be_within(5).of(Time.now.to_i - Time.parse('2026-12-16T16:45:00').to_i)
+      expect(info.wallclock_limit).to eq(600)
+    end
+
+    {
+      'held'      => :queued_held,
+      'dependent' => :queued_held,
+      'suspended' => :suspended,
+      'error'     => :undetermined
+    }.each do |name, status|
+      it "reports #{status} for a job that is #{name}" do
+        stub_output("ocs_qstat_jr_#{name}.xml")
+        expect(batch.get_info_enqueued_job('1').status).to eq(status)
+      end
+    end
+
+    # The same output without the schema of the Cluster Scheduler
+    context "and the output does not name its schema" do
+      def stub_output(file_name)
+        xml = load_resource_file("spec/job/adapters/sge/output_examples/#{file_name}")
+        allow(batch).to receive(:call) { xml.sub(/ +xmlns:xsd="[^"]*"/, '') }
+      end
+
+      ['held', 'dependent'].each do |name|
+        it "still reports queued for a job that is #{name}" do
+          stub_output("ocs_qstat_jr_#{name}.xml")
+          expect(batch.get_info_enqueued_job('1').status).to eq(:queued)
+        end
+      end
+
+      ['suspended', 'error'].each do |name|
+        it "still reports running for a job that is #{name}" do
+          stub_output("ocs_qstat_jr_#{name}.xml")
+          expect(batch.get_info_enqueued_job('1').status).to eq(:running)
+        end
+      end
+
+      it "still reports no queue for jobs without a queue request" do
+        stub_output('ocs_qstat_r.xml')
+        expect(batch.get_all.map(&:queue_name)).to all(be_nil)
+      end
+    end
+
+    it "has no dispatch time for a job in error state" do
+      stub_output('ocs_qstat_jr_error.xml')
+      expect(batch.get_info_enqueued_job('1').dispatch_time).to be_nil
+    end
+
+    it "reports the queue of running jobs only" do
+      stub_output('ocs_qstat_r.xml')
+      jobs = batch.get_all.to_h { |job| [job.job_name, job.queue_name] }
+
+      expect(jobs).to include('running' => 'all.q', 'held' => nil)
+    end
+
+    it "parses the submission time of pending jobs in the job list" do
+      stub_output('ocs_qstat_r.xml')
+      held = batch.get_all.find { |job| job.job_name == 'held' }
+
+      expect(held.submission_time).to eq(Time.parse('2026-12-16T16:45:00'))
     end
   end
 

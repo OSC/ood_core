@@ -1,6 +1,7 @@
 require 'rexml/document'
 require 'rexml/streamlistener'
-require 'date'
+require 'time'
+require 'ood_core/job/adapters/sge/qstat_xml_flavor'
 
 # An XML stream listener to build an array of OodCore::Job::Info from qstat output
 #
@@ -31,15 +32,20 @@ class QstatXmlRListener
     @processing_JB_stdout_path_list = false
 
     @current_request = nil
+    @cluster_scheduler = nil # unknown until the root element was read
     @native_tags = ['JB_job_number', 'JB_job_name', 'JB_version', 'JB_project', 'JB_exec_file', 'JB_script_file', 'JB_script_size', 'JB_submission_time', 'JB_execution_time', 'JB_deadline', 'JB_owner', 'JB_uid', 'JB_group', 'JB_gid', 'JB_account', 'JB_cwd', 'JB_notify', 'JB_type', 'JB_reserve', 'JB_priority', 'JB_jobshare', 'JB_verify', 'JB_checkpoint_attr', 'JB_checkpoint_interval', 'JB_restart']
   end
 
   def tag_start(name, attributes)
+    @cluster_scheduler = QstatXmlFlavor.cluster_scheduler?(attributes) if @cluster_scheduler.nil?
+
     case name
     when 'hard_request'
       start_hard_request(attributes)
     when "JB_stdout_path_list"
       @processing_JB_stdout_path_list = true
+    when 'queue_name'
+      @current_text = '' # empty for pending jobs
     end
   end
 
@@ -64,8 +70,10 @@ class QstatXmlRListener
       end_state
     when 'slots'
       end_slots
-    when 'JB_submission_time'
+    when 'JB_submission_time', 'JAT_submission_time' # the latter in Open Cluster Scheduler
       end_JB_submission_time
+    when 'queue_name'
+      end_queue_name
     when 'hard_req_queue'
       end_hard_req_queue
     when 'JAT_start_time'
@@ -123,16 +131,23 @@ class QstatXmlRListener
     @current_job[:procs] = @current_text.to_i
   end
 
+  # The queue instance of a running job, e.g. all.q@node1
+  def end_queue_name
+    return unless @cluster_scheduler
+
+    @current_job[:queue_name] = @current_text.split('@').first unless @current_text.empty?
+  end
+
   def end_hard_req_queue
     @current_job[:queue_name] = @current_text
   end
 
   def end_JB_submission_time
-    @current_job[:submission_time] = DateTime.parse(@current_text).to_time.to_i
+    @current_job[:submission_time] = Time.parse(@current_text).to_i
   end
 
   def end_JAT_start_time
-    @current_job[:dispatch_time] = DateTime.parse(@current_text).to_time.to_i
+    @current_job[:dispatch_time] = Time.parse(@current_text).to_i
   end
 
   def end_hard_request

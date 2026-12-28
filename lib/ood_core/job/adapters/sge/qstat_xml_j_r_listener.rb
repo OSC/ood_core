@@ -1,8 +1,9 @@
 require 'rexml/document'
 require 'rexml/streamlistener'
-require 'date'
+require 'time'
 require 'ood_core'
 require 'ood_core/job/array_ids'
+require 'ood_core/job/adapters/sge/qstat_xml_flavor'
 
 # An XML stream listener to build an array of OodCore::Job::Info from qstat output
 #
@@ -17,6 +18,13 @@ require 'ood_core/job/array_ids'
 # :wallclock_limit
 # :wallclock_time
 class QstatXmlJRListener
+  # Bits of JAT_state, see sge_job.h in the Grid Engine sources
+  STATE_SUSPENDED = 0x100
+  STATE_ERROR = 0x8000
+
+  # Present only while a user, operator, system or job dependency hold is set
+  HOLD_TAGS = ['JB_ja_u_h_ids', 'JB_ja_o_h_ids', 'JB_ja_s_h_ids', 'JB_ja_a_h_ids', 'JB_jid_predecessor_list']
+
   # [Hash]
   attr_reader :parsed_job
 
@@ -44,10 +52,15 @@ class QstatXmlJRListener
       step: 1,  # Step can have a default of 1
     }
     @running_tasks = []
+    @task_states = []
+    @held = false
+    @cluster_scheduler = nil # unknown until the root element was read
     @native_tags = ['JB_job_number', 'JB_job_name', 'JB_version', 'JB_project', 'JB_exec_file', 'JB_script_file', 'JB_script_size', 'JB_submission_time', 'JB_execution_time', 'JB_deadline', 'JB_owner', 'JB_uid', 'JB_group', 'JB_gid', 'JB_account', 'JB_cwd', 'JB_notify', 'JB_type', 'JB_reserve', 'JB_priority', 'JB_jobshare', 'JB_verify', 'JB_checkpoint_attr', 'JB_checkpoint_interval', 'JB_restart']
   end
 
   def tag_start(name, attrs)
+    @cluster_scheduler = QstatXmlFlavor.cluster_scheduler?(attrs) if @cluster_scheduler.nil?
+
     case name
     when 'task_id_range'
       toggle_processing_array_spec
@@ -65,8 +78,12 @@ class QstatXmlJRListener
     end
 
     case name
+    when *HOLD_TAGS
+      @held = true
     when 'JB_ja_tasks'
       end_JB_ja_tasks
+    when 'JAT_state'
+      end_JAT_state
     when 'JB_job_number'
       end_JB_job_number
     when 'JB_job_name'
@@ -132,16 +149,24 @@ class QstatXmlJRListener
   end
 
   def end_JB_submission_time
-    @parsed_job[:submission_time] = ms_to_seconds(@current_text.to_i)
+    @parsed_job[:submission_time] = parse_time(@current_text)
   end
 
   def end_JB_ja_tasks
     @parsed_job[:status] = :running
   end
 
+  # Collect the state of each task to refine the job status at the end
+  def end_JAT_state
+    @task_states << @current_text.to_i
+  end
+
   def end_JAT_start_time
     @parsed_job[:status] = :running
-    @parsed_job[:dispatch_time] = ms_to_seconds(@current_text.to_i)
+    # A pending task in error state has a start time of 0
+    return if @cluster_scheduler && @current_text == '0'
+
+    @parsed_job[:dispatch_time] = parse_time(@current_text)
     @parsed_job[:wallclock_time] = Time.now.to_i - @parsed_job[:dispatch_time]
   end
 
@@ -204,6 +229,7 @@ class QstatXmlJRListener
 
   # Used to finalize the parsed job
   def finalize_parsed_job
+    @parsed_job[:status] = refined_status
     @parsed_job[:tasks] = build_tasks if need_to_build_job_array?
   end
 
@@ -226,6 +252,34 @@ class QstatXmlJRListener
   end
 
   private
+
+  # The presence of tasks only tells running from queued. Use the task states
+  # and holds to recognize the remaining states. Limited to the Cluster
+  # Scheduler flavors, whose output this was verified with.
+  def refined_status
+    return @parsed_job[:status] unless @cluster_scheduler
+
+    if all_tasks?(STATE_ERROR)
+      :undetermined
+    elsif all_tasks?(STATE_SUSPENDED)
+      :suspended
+    elsif @held && @parsed_job[:status] == :queued
+      :queued_held
+    else
+      @parsed_job[:status]
+    end
+  end
+
+  # Whether the job has tasks and all of them have this bit set in their state
+  def all_tasks?(state)
+    @task_states.any? && @task_states.all? { |task_state| task_state & state != 0 }
+  end
+
+  # Open Cluster Scheduler prints local time in ISO 8601 format, all others
+  # print the time since the epoch.
+  def parse_time(raw)
+    raw.match?(/\A\d+\z/) ? ms_to_seconds(raw.to_i) : Time.parse(raw).to_i
+  end
 
   # Some Grid Engines (like UGE) use milliseconds were others use
   # seconds past the epoch.
