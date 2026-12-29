@@ -1422,6 +1422,33 @@ describe OodCore::Job::Adapters::Slurm do
       end
     end
 
+    context 'when partitions restrict QoS' do
+      it 'parses AllowQos and DenyQos values other than ALL' do
+        allow(Open3).to receive(:capture3)
+                          .with({ "SLURM_TIME_FORMAT" => "%Y-%m-%dT%H:%M:%S%z" }, 'scontrol', 'show', 'part', '-o', {stdin_data: ''})
+                          .and_return([File.read('spec/fixtures/output/slurm/qos_partitions.txt'), '', double("success?" => true)])
+
+        queues = subject.queues.map { |q| [q.name, q] }.to_h
+
+        # AllowQos lists the allowed QoSes and negates DenyQos.
+        expect(queues['allowqos'].allow_qos).to eq(%w[normal high])
+        expect(queues['allowqos'].deny_qos).to eq([])
+        expect(queues['allowqos'].allow_all_qos?).to eq(false)
+
+        # AllowQos=ALL leaves DenyQos in effect.
+        expect(queues['denyqos'].allow_qos).to eq([])
+        expect(queues['denyqos'].deny_qos).to eq(%w[low debug])
+        expect(queues['denyqos'].allow_all_qos?).to eq(false)
+
+        expect(queues['denyonly'].allow_qos).to eq([])
+        expect(queues['denyonly'].deny_qos).to eq(%w[low])
+
+        expect(queues['allqos'].allow_qos).to eq([])
+        expect(queues['allqos'].deny_qos).to eq([])
+        expect(queues['allqos'].allow_all_qos?).to eq(true)
+      end
+    end
+
     context 'when OOD_UPCASE_ACCOUNTS is set' do
       let(:slurm) { OodCore::Job::Adapters::Slurm::Batch.new }
       let(:expected_queue_names) {[

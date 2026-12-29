@@ -1,0 +1,4 @@
+PartitionName=allowqos AllowAccounts=ALL AllowQos=normal,high DenyQos=low MaxNodes=UNLIMITED MaxTime=UNLIMITED MinNodes=0 MaxCPUsPerNode=UNLIMITED TRES=cpu=10,mem=1000M,node=1
+PartitionName=denyqos AllowAccounts=ALL AllowQos=ALL DenyQos=low,debug MaxNodes=UNLIMITED MaxTime=UNLIMITED MinNodes=0 MaxCPUsPerNode=UNLIMITED TRES=cpu=10,mem=1000M,node=1
+PartitionName=denyonly AllowAccounts=ALL DenyQos=low MaxNodes=UNLIMITED MaxTime=UNLIMITED MinNodes=0 MaxCPUsPerNode=UNLIMITED TRES=cpu=10,mem=1000M,node=1
+PartitionName=allqos AllowAccounts=ALL AllowQos=ALL MaxNodes=UNLIMITED MaxTime=UNLIMITED MinNodes=0 MaxCPUsPerNode=UNLIMITED TRES=cpu=10,mem=1000M,node=1
